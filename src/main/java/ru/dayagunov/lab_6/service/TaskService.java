@@ -1,5 +1,6 @@
 package ru.dayagunov.lab_6.service;
 
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
@@ -8,6 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 import ru.dayagunov.lab_6.model.CreateTaskDto;
 import ru.dayagunov.lab_6.model.Task;
 import ru.dayagunov.lab_6.repository.TaskRepository;
+import org.springframework.cache.Cache;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,10 +18,10 @@ import java.util.Optional;
 @Service
 public class TaskService {
     private final TaskRepository taskRepository;
+    private final Cache taskCache;
 
-    public TaskService(TaskRepository taskRepository){
+    public TaskService(TaskRepository taskRepository, CacheManager cacheManager){
         this.taskRepository = taskRepository;
-
         Long count = this.taskRepository.count();
 
         if (count < 1000) {
@@ -29,11 +31,26 @@ public class TaskService {
                 this.taskRepository.save(new Task("Написать отчет по проекту", i));
             }
         }
+
+        this.taskCache = cacheManager.getCache("allTasks");
+
+        if (this.taskCache == null) {
+            throw new IllegalArgumentException("Cache not found");
+        }
     }
 
     @Cacheable("allTasks")
     public List<Task> getAllTasks() {
-        return taskRepository.findAll();
+        var value = taskCache.get("allTasks", List.class);
+
+        if (value == null) {
+            List<Task> tasks = taskRepository.findAll();
+            taskCache.put("allTasks", tasks);
+
+            return tasks;
+        }
+
+        return value != null ? value : List.of();
     }
 
     public Task createTask(CreateTaskDto newTaskData) {
