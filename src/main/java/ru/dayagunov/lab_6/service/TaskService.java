@@ -1,63 +1,81 @@
 package ru.dayagunov.lab_6.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+import ru.dayagunov.lab_6.model.CreateTaskDto;
 import ru.dayagunov.lab_6.model.Task;
+import ru.dayagunov.lab_6.repository.TaskRepository;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.Optional;
 
 
 @Service
 public class TaskService {
-    private final List<Task> tasks = new ArrayList<>();
-    private final AtomicLong nextId = new AtomicLong(1);
+    private final TaskRepository taskRepository;
 
-    public TaskService(){
-        tasks.add(new Task(nextId.getAndIncrement(), "Купить продукты", 0));
-        tasks.add(new Task(nextId.getAndIncrement(), "Написать отчет по проекту", 0));
-        tasks.add(new Task(nextId.getAndIncrement(), "Запланировать встречу с командой", 0));
+    public TaskService(TaskRepository taskRepository){
+        this.taskRepository = taskRepository;
+
+        Long count = this.taskRepository.count();
+
+        if (count < 1000) {
+            for (int i = 0; i < 100; i++) {
+                this.taskRepository.save(new Task("Купить продукты", i));
+                this.taskRepository.save(new Task("Купить продукты", i));
+                this.taskRepository.save(new Task("Написать отчет по проекту", i));
+            }
+        }
     }
 
+    @Cacheable("allTasks")
     public List<Task> getAllTasks() {
-        return tasks;
+        return taskRepository.findAll();
     }
 
-    public Task createTask(Task newTaskData) {
-        // Имитация работы с базой данных
-        Task newTask = new Task(nextId.getAndIncrement(), newTaskData.getDescription(), newTaskData.getAmount());
+    public Task createTask(CreateTaskDto newTaskData) {
+        Task newTask = new Task();
+        newTask.setDescription(newTaskData.getDescription());
+        newTask.setAmount(newTaskData.getAmount());
 
-        tasks.add(newTask);
+        taskRepository.save(newTask);
 
         return newTask;
     }
 
+    @Cacheable("task")
     public Task getTaskById(Integer taskId) {
-        Task task = tasks.stream()
-                .filter(t -> t.getId() == taskId)
-                .findFirst()
-                .orElse(null);
+        Optional<Task> task = taskRepository.findById(taskId);
 
-        return task;
+        return task.orElse(null);
     }
 
 
-    public Task updateTask(Long id, Task newTaskData) {
-        // Имитация работы с базой данных
-        Task task = tasks.stream()
-                .filter(t -> t.getId() == id)
-                .findFirst()
-                .orElse(null);
+    public Task updateTask(Integer taskId, CreateTaskDto newTaskData) {
+        Optional<Task> OptTask = taskRepository.findById(taskId);
 
-        if (task == null) {
-            return null;
+        if (OptTask.isEmpty())
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, String.format("Запись с id=%s не существует", taskId)
+            );
+
+        Task task = OptTask.get();
+
+        if (newTaskData.getAmount() != null) {
+            task.setAmount(newTaskData.getAmount());
         }
 
-        task.setCompleted(newTaskData.getCompleted());
-        task.setAmount(newTaskData.getAmount());
-        task.setDescription(newTaskData.getDescription());
-        tasks.set((int)task.getId() - 1, task);
+        if (newTaskData.getDescription() != null) {
+            task.setDescription(newTaskData.getDescription());
+        }
 
-        return task;
+        if (newTaskData.getCompleted() != null) {
+            task.setCompleted(newTaskData.getCompleted());
+        }
+
+
+        return taskRepository.save(task);
     }
 }

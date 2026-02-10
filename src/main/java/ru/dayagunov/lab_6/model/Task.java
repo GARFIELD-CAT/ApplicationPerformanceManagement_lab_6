@@ -1,23 +1,33 @@
 package ru.dayagunov.lab_6.model;
 
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+
+import jakarta.persistence.*;
 import lombok.*;
 
+@Entity
 @Data
+@NoArgsConstructor
 public class Task {
-    private final long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+    @Column
     private String description;
-    private Boolean completed;
+    @Column
+    private Boolean completed = false;
+    @Column
     private Integer amount;
 
-    public Task(long id, String description, Integer amount) {
-        this.id = id;
+    public Task(String description, Boolean completed, Integer amount) {
         this.description = description;
-        this.completed = false;
+        this.completed = completed;
+        this.amount = amount;
+    }
 
-        if (amount == null) {
-            this.amount = 0;
-        } else {
-            this.amount = amount;
-        }
+    public Task(String description, Integer amount) {
+        this.description = description;
+        this.amount = amount;
     }
 }

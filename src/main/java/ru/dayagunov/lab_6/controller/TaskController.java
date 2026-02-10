@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.dayagunov.lab_6.model.Task;
+import ru.dayagunov.lab_6.model.CreateTaskDto;
 import ru.dayagunov.lab_6.service.TaskService;
 
 import java.util.List;
@@ -29,13 +30,8 @@ public class TaskController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Task> getTaskById(@PathVariable Long id) {
-        List<Task> tasks = taskService.getAllTasks();
-
-        Task task = tasks.stream()
-                .filter(t -> t.getId() == id)
-                .findFirst()
-                .orElse(null);
+    public ResponseEntity<Task> getTaskById(@PathVariable Integer id) {
+        Task task = taskService.getTaskById(id);
 
         if (task == null) {
             return ResponseEntity.notFound().build();
@@ -44,7 +40,7 @@ public class TaskController {
     }
 
     @PostMapping
-    public ResponseEntity<Task> createTask(@RequestBody Task newTaskData) {
+    public ResponseEntity<Task> createTask(@RequestBody CreateTaskDto newTaskData) {
         Task task = taskService.createTask(newTaskData);
 
         try {
@@ -57,12 +53,8 @@ public class TaskController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Task> updateTask(@PathVariable Long id, @RequestBody Task newTaskData) {
+    public ResponseEntity<Task> updateTask(@PathVariable Integer id, @RequestBody CreateTaskDto newTaskData) {
         Task task = taskService.updateTask(id, newTaskData);
-
-        if (task == null) {
-            return ResponseEntity.notFound().build();
-        }
 
         return ResponseEntity.ok(task);
     }
