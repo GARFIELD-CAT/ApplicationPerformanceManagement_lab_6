@@ -1,5 +1,6 @@
 package ru.dayagunov.lab_6.service;
 
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,7 @@ public class TaskService {
     }
 
 
+    @CacheEvict(value = "task", allEntries = true)
     public Task updateTask(Integer taskId, CreateTaskDto newTaskData) {
         Optional<Task> OptTask = taskRepository.findById(taskId);
 
